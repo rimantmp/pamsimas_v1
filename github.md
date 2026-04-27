@@ -89,3 +89,37 @@ git commit -m "pesan perubahan yang dilakukan"
 # 3. Kirim ke GitHub
 git push
 ```
+
+---
+
+## 🌿 Bekerja dengan Branch (Cabang)
+
+Sangat disarankan untuk tidak langsung mengedit di branch utama (`main`). Gunakan *branch* baru untuk setiap fitur yang Anda kerjakan.
+
+### 1. Membuat dan Pindah ke Branch Baru
+Untuk membuat *branch* baru sekaligus pindah ke *branch* tersebut, gunakan perintah:
+```bash
+git checkout -b nama-branch-baru
+```
+*(Contoh: `git checkout -b fitur-pembayaran`)*
+
+### 2. Lakukan Perubahan pada Kode
+Setelah berada di *branch* baru, silakan edit, tambah, atau hapus file sesuai kebutuhan Anda.
+
+### 3. Simpan Perubahan (Commit)
+Proses simpan perubahan sama seperti biasanya:
+```bash
+git add .
+git commit -m "menambahkan fitur pembayaran"
+```
+
+### 4. Push Branch Baru ke GitHub
+Karena ini *branch* baru, perintah *push*-nya sedikit berbeda untuk pertama kali:
+```bash
+git push -u origin nama-branch-baru
+```
+*(Contoh: `git push -u origin fitur-pembayaran`)*
+
+> **Tips:**
+> - Melihat branch yang aktif: `git branch`
+> - Pindah kembali ke branch utama: `git checkout main`

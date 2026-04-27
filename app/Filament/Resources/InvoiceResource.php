@@ -75,10 +75,16 @@ class InvoiceResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Unpaid' => 'warning',
+                        'Pending Verification' => 'info',
                         'Paid' => 'success',
                         'Cancelled' => 'danger',
                         default => 'gray',
                     }),
+                Tables\Columns\ImageColumn::make('payment_proof')
+                    ->label('Bukti')
+                    ->square()
+                    ->url(fn ($record) => $record->payment_proof ? asset('storage/' . $record->payment_proof) : null)
+                    ->openUrlInNewTab(),
                 Tables\Columns\TextColumn::make('due_date')
                     ->label('Jatuh Tempo')
                     ->date()
@@ -88,10 +94,11 @@ class InvoiceResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
                         'Unpaid' => 'Belum Lunas',
+                        'Pending Verification' => 'Menunggu Verifikasi',
                         'Paid' => 'Lunas',
                         'Cancelled' => 'Dibatalkan',
                     ])
-                    ->default('Unpaid'),
+                    ->default('Pending Verification'),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
@@ -121,6 +128,53 @@ class InvoiceResource extends Resource
                         \Filament\Notifications\Notification::make()
                             ->title('Pembayaran Berhasil')
                             ->success()
+                            ->send();
+                    }),
+                Tables\Actions\Action::make('verifyPayment')
+                    ->label('Verifikasi')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn (Invoice $record): bool => $record->status === 'Pending Verification')
+                    ->requiresConfirmation()
+                    ->modalHeading('Verifikasi Pembayaran')
+                    ->modalDescription('Pastikan bukti transfer sudah benar dan uang sudah masuk ke rekening. Tindakan ini akan mengesahkan tagihan menjadi Lunas.')
+                    ->modalSubmitActionLabel('Ya, Verifikasi Lunas')
+                    ->action(function (Invoice $record): void {
+                        \App\Models\Payment::create([
+                            'invoice_id' => $record->id,
+                            'user_id' => auth()->id(),
+                            'amount_paid' => $record->total_amount, // Assume exact amount if verified
+                            'payment_date' => now(),
+                        ]);
+                        
+                        $record->update(['status' => 'Paid']);
+                        
+                        \Filament\Notifications\Notification::make()
+                            ->title('Pembayaran Terverifikasi')
+                            ->success()
+                            ->send();
+                    }),
+                Tables\Actions\Action::make('rejectPayment')
+                    ->label('Tolak')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (Invoice $record): bool => $record->status === 'Pending Verification')
+                    ->requiresConfirmation()
+                    ->modalHeading('Tolak Pembayaran')
+                    ->modalDescription('Apakah Anda yakin ingin menolak bukti pembayaran ini? Status tagihan akan dikembalikan ke Belum Lunas dan bukti akan dihapus.')
+                    ->modalSubmitActionLabel('Ya, Tolak')
+                    ->action(function (Invoice $record): void {
+                        if ($record->payment_proof) {
+                            \Illuminate\Support\Facades\Storage::disk('public')->delete($record->payment_proof);
+                        }
+                        $record->update([
+                            'status' => 'Unpaid',
+                            'payment_proof' => null
+                        ]);
+                        
+                        \Filament\Notifications\Notification::make()
+                            ->title('Pembayaran Ditolak')
+                            ->warning()
                             ->send();
                     }),
                 Tables\Actions\Action::make('print')

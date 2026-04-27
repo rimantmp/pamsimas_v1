@@ -18,7 +18,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>PAMSIMAS "SUMBER MAKMUR"</h1>
+        <h1>PAMSIMAS</h1>
         <p>Desa Contoh, Kecamatan Contoh</p>
         <p>Struk Pembayaran Rekening Air</p>
     </div>

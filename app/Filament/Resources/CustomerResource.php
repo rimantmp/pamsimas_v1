@@ -37,8 +37,17 @@ class CustomerResource extends Resource
                     ->label('Nomor Meter')
                     ->unique(ignoreRecord: true)
                     ->maxLength(255)
-                    ->disabled()
-                    ->dehydrated(false)
+                    ->readOnly()
+                    ->default(function () {
+                        $prefix = now()->format('dmYHi');
+                        $lastCustomer = \App\Models\Customer::where('meter_number', 'like', $prefix . '%')
+                                            ->orderBy('meter_number', 'desc')
+                                            ->first();
+                        
+                        $newSequence = $lastCustomer ? ((int) substr($lastCustomer->meter_number, -3)) + 1 : 1;
+                        return $prefix . str_pad((string)$newSequence, 3, '0', STR_PAD_LEFT);
+                    })
+                    ->dehydrated()
                     ->helperText('Dihasilkan otomatis oleh sistem.'),
                 Forms\Components\TextInput::make('name')
                     ->label('Nama Pelanggan')

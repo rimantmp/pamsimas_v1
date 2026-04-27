@@ -5,17 +5,24 @@ namespace App\Livewire;
 use App\Models\Customer;
 use App\Models\Invoice;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class PublicPortal extends Component
 {
+    use WithFileUploads;
+
     public $meter_number;
     public $customer = null;
     public $unpaidInvoices = [];
     
+    // Payment proofs array mapped by invoice ID
+    public $paymentProofs = [];
+
     // Complaint Form
     public $title;
     public $description;
     public $successMessage = '';
+    public $paymentSuccessMessage = '';
 
     public function search()
     {
@@ -26,14 +33,53 @@ class PublicPortal extends Component
         $this->customer = Customer::where('meter_number', $this->meter_number)->first();
         
         if ($this->customer) {
-            $this->unpaidInvoices = Invoice::with('meterReading')
-                ->where('customer_id', $this->customer->id)
-                ->where('status', 'Unpaid')
-                ->get();
+            $this->loadInvoices();
             $this->successMessage = '';
+            $this->paymentSuccessMessage = '';
         } else {
             $this->addError('meter_number', 'Nomor Meter tidak ditemukan.');
             $this->unpaidInvoices = [];
+        }
+    }
+
+    public function resetSearch()
+    {
+        $this->reset(['customer', 'meter_number', 'unpaidInvoices', 'paymentProofs', 'title', 'description', 'successMessage', 'paymentSuccessMessage']);
+    }
+
+    public function loadInvoices()
+    {
+        if ($this->customer) {
+            $this->unpaidInvoices = Invoice::with('meterReading')
+                ->where('customer_id', $this->customer->id)
+                ->whereIn('status', ['Unpaid', 'Pending Verification'])
+                ->get();
+        }
+    }
+
+    public function uploadProof($invoiceId)
+    {
+        if (!isset($this->paymentProofs[$invoiceId])) {
+            $this->addError('paymentProofs.' . $invoiceId, 'Silakan pilih file bukti pembayaran terlebih dahulu.');
+            return;
+        }
+
+        $this->validate([
+            'paymentProofs.' . $invoiceId => 'image|max:2048', // max 2MB
+        ]);
+
+        $path = $this->paymentProofs[$invoiceId]->store('payment-proofs', 'public');
+
+        $invoice = Invoice::find($invoiceId);
+        if ($invoice && $invoice->customer_id === $this->customer->id) {
+            $invoice->update([
+                'payment_proof' => $path,
+                'status' => 'Pending Verification',
+            ]);
+            
+            $this->paymentSuccessMessage = 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi petugas.';
+            unset($this->paymentProofs[$invoiceId]);
+            $this->loadInvoices();
         }
     }
 

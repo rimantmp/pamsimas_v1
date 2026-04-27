@@ -17,6 +17,7 @@ class Invoice extends Model
         'admin_fee',
         'total_amount',
         'status',
+        'payment_proof',
         'due_date',
     ];
 
