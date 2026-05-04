@@ -135,19 +135,16 @@
             
             /* Water wave animation */
             .wave-bg {
-                background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 30%, #16a34a 100%);
+                background: url('https://images.unsplash.com/photo-1567184434923-002b2d9b0cf9?q=80&w=1174&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D') center/cover no-repeat;
                 position: relative;
                 overflow: hidden;
             }
             .wave-bg::before {
                 content: '';
                 position: absolute;
-                top: -50%;
-                left: -50%;
-                width: 200%;
-                height: 200%;
-                background: radial-gradient(ellipse at center, rgba(255,255,255,0.08) 0%, transparent 70%);
-                animation: float 8s ease-in-out infinite;
+                inset: 0;
+                background: rgba(30, 58, 138, 0.75);
+                z-index: 0;
             }
 
             /* Glassmorphism utility */
@@ -165,10 +162,7 @@
 
             /* Gradient text */
             .gradient-text {
-                background: linear-gradient(135deg, #93c5fd 0%, #86efac 50%, #fde68a 100%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
+                color: #93c5fd;
             }
 
             /* Card hover effect */
